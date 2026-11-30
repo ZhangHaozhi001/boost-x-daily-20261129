@@ -8,11 +8,29 @@
 // Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Validate POSTS.json before copying: it must be valid JSON with a "posts" array,
+// otherwise the entry is meaningless and we fail loudly instead of copying garbage.
+let parsed: unknown;
+try {
+  parsed = JSON.parse(readFileSync(join(BOT_DIR, 'POSTS.json'), 'utf8'));
+} catch (err) {
+  console.error(`POSTS.json in ${BOT_DIR} is not readable valid JSON: ${(err as Error).message}`);
+  process.exit(1);
+}
+if (
+  typeof parsed !== 'object' ||
+  parsed === null ||
+  !Array.isArray((parsed as { posts?: unknown }).posts)
+) {
+  console.error('POSTS.json must be a JSON object with a "posts" array.');
+  process.exit(1);
+}
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
