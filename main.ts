@@ -32,6 +32,24 @@ if (
   process.exit(1);
 }
 
+// Every entry must be an X status URL (query strings stripped by the author
+// beforehand), and duplicates are rejected: the house counts each listed post
+// once, so a repeated URL would only waste a slot.
+const POST_URL = /^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
+const posts: unknown[] = (parsed as { posts: unknown[] }).posts;
+const seen = new Set<string>();
+for (const post of posts) {
+  if (typeof post !== 'string' || !POST_URL.test(post)) {
+    console.error(`POSTS.json entry is not an X status URL: ${String(post)}`);
+    process.exit(1);
+  }
+  if (seen.has(post)) {
+    console.error(`POSTS.json lists the same post twice: ${post}`);
+    process.exit(1);
+  }
+  seen.add(post);
+}
+
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
   copyFileSync(join(BOT_DIR, 'POSTS.json'), join(OUTPUT_DIR, 'POSTS.json'));
